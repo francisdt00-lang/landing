@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import { db } from "@/db";
+import { notifyNewInquiry } from "@/lib/notify";
 import { inquiries } from "../../drizzle/schema";
 import {
   normalizeInquiry,
@@ -35,7 +37,14 @@ export async function submitInquiry(input: unknown): Promise<SubmitInquiryResult
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
   try {
-    await db.insert(inquiries).values(normalizeInquiry(raw));
+    const data = normalizeInquiry(raw);
+    await db.insert(inquiries).values(data);
+    // 응답을 먼저 보낸 뒤 관리자 알림 메일을 보낸다. 메일 실패가 접수 결과에 영향을 주지 않는다.
+    after(() =>
+      notifyNewInquiry(data).catch((err) =>
+        console.error("[submitInquiry] 알림 메일 발송 중 오류", err),
+      ),
+    );
     return { ok: true };
   } catch (err) {
     console.error("[submitInquiry] 문의 저장 실패", err);

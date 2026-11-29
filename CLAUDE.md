@@ -39,6 +39,8 @@ The form's validation rules are defined once and enforced in three layers that m
 3. `src/app/actions.ts` (`"use server"` `submitInquiry`) — treats input as untrusted, silently returns `{ ok: true }` when the honeypot is filled, re-validates, and inserts via Drizzle. Returns `{ ok, errors?, message? }` which the client maps back to field errors.
 4. `drizzle/schema.ts` — `inquiries` table with matching CHECK constraints (non-blank name, message length 10–1000) and RLS enabled with no policies, so the table is reachable only through the server-side Drizzle connection, not the Supabase public API.
 
+After a successful insert, `submitInquiry` schedules `notifyNewInquiry` (`src/lib/notify.ts`) with `after()`, which emails the admin through Resend (`RESEND_API_KEY`, `INQUIRY_NOTIFY_TO` — comma-separated, optional `RESEND_FROM`). The email sets `replyTo` to the inquirer. A missing key or a failed send only logs; it never fails the submission.
+
 When changing a field or limit, update all of these and generate a new migration (`npm run db:generate`) rather than editing existing files in `drizzle/migrations/`.
 
 `src/app/page.tsx` is the whole landing page (nav anchors `#philosophy`, `#programs`, `#admission`, `#contact`), with content driven by constant arrays at the top of the file.
