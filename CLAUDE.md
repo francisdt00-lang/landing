@@ -43,4 +43,6 @@ After a successful insert, `submitInquiry` schedules `notifyNewInquiry` (`src/li
 
 When changing a field or limit, update all of these and generate a new migration (`npm run db:generate`) rather than editing existing files in `drizzle/migrations/`.
 
+The admin page `/admin` (`src/app/admin/`) lists and searches inquiries. Clicking a row opens a native `<dialog>` modal (`inquiry-row.tsx`) prefilled from the row's data, where the inquiry can be edited or deleted. There is no separate detail route. The edit form (`edit-form.tsx`) reuses the same `validateInquiry`. The admin page has **no authentication**, which the user chose on purpose. DB reads live in `admin/data.ts` and call `connection()`, so they run at request time inside `<Suspense>`, which Cache Components requires. Mutations in `admin/actions.ts` call `refresh()` after an update or delete, so the list re-renders behind the modal.
+
 `src/app/page.tsx` is the whole landing page (nav anchors `#philosophy`, `#programs`, `#admission`, `#contact`), with content driven by constant arrays at the top of the file.
